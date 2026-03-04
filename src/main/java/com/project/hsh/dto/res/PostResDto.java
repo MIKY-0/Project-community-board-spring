@@ -15,5 +15,4 @@ public class PostResDto {
     private int viewCount;
     private int likeCount;
     private int commentCount;
-
 }

@@ -13,5 +13,4 @@ public class PostListResDto {
     private int pageSize;
     private int totalPages;
     private int totalPosts;
-
 }

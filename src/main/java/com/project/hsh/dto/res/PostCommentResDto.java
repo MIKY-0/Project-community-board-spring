@@ -9,10 +9,9 @@ import java.time.LocalDate;
 @Data   @AllArgsConstructor     @NoArgsConstructor
 public class PostCommentResDto {
     private int commentId;
-    private int parentId;
+    private Integer parentId; // parentId는 null이 허용되야하기 때문에 Integer.
     private String nickname;
     private LocalDate createdAt;
     private String content;
-    private boolean isDeleted;
-
+    private boolean deleted;
 }
