@@ -1,5 +1,7 @@
 package com.project.hsh.service;
 
+import com.project.hsh.dto.req.PostCreateReqDto;
+import com.project.hsh.dto.req.PostUpdateReqDto;
 import com.project.hsh.dto.res.*;
 import org.springframework.stereotype.Service;
 
@@ -8,25 +10,28 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class PostService {
     private final Map<Integer , Boolean> likeMap = new HashMap<>();
     private final Map<Integer , Integer> likeCountMap = new HashMap<>();
     private final Map<Integer , PostResDto> postMap = new HashMap<>();
-    private final List<PostResDto> mockPosts = List.of( // DB대신 일단 하드코딩으로 했음.
-            new PostResDto(1 , "럭키비키" , "장원영" , LocalDate.parse("2025-03-31") , 165 , 12 , 3),
-            new PostResDto(2 , "도와주세요" , "카리나" , LocalDate.parse("2025-03-23") , 68 , 5 , 0),
-            new PostResDto(3 , "잘 모르겠어요" , "유나" , LocalDate.parse("2025-03-20") , 69 , 2 , 1),
-            new PostResDto(4 , "프로젝트 뭐하지" , "설윤" , LocalDate.parse("2025-03-16") , 40 , 1 , 0),
-            new PostResDto(5 , "럭키비키2" , "장원영" , LocalDate.parse("2025-03-31") , 165 , 12 , 3),
-            new PostResDto(6 , "도와주세요2" , "카리나" , LocalDate.parse("2025-03-23") , 68 , 5 , 0),
-            new PostResDto(7 , "잘 모르겠어요2" , "유나" , LocalDate.parse("2025-03-20") , 69 , 2 , 1),
-            new PostResDto(8 , "프로젝트 뭐하지2" , "설윤" , LocalDate.parse("2025-03-16") , 40 , 1 , 0)
-    );
+    private final Map<Integer , String> contentMap = new HashMap<>();
+    private final List<PostResDto> posts = new ArrayList<>();
+    private final AtomicInteger postSeq = new AtomicInteger(8);
 
     public PostService() {
-        for(PostResDto p : mockPosts) postMap.put(p.getPostId() , p);
+        posts.add(new PostResDto(1 , "럭키비키" , "장원영" , LocalDate.parse("2025-03-31") , 165 , 12 , 3));
+        posts.add(new PostResDto(2 , "도와주세요" , "카리나" , LocalDate.parse("2025-03-23") , 68 , 5 , 0));
+        posts.add(new PostResDto(3 , "잘 모르겠어요" , "유나" , LocalDate.parse("2025-03-20") , 69 , 2 , 1));
+        posts.add(new PostResDto(4 , "프로젝트 뭐하지" , "설윤" , LocalDate.parse("2025-03-16") , 40 , 1 , 0));
+        posts.add(new PostResDto(5 , "럭키비키2" , "장원영" , LocalDate.parse("2025-03-31") , 165 , 12 , 3));
+        posts.add(new PostResDto(6 , "도와주세요2" , "카리나" , LocalDate.parse("2025-03-23") , 68 , 5 , 0));
+        posts.add(new PostResDto(7 , "잘 모르겠어요2" , "유나" , LocalDate.parse("2025-03-20") , 69 , 2 , 1));
+        posts.add(new PostResDto(8 , "프로젝트 뭐하지2" , "설윤" , LocalDate.parse("2025-03-16") , 40 , 1 , 0));
+
+        for(PostResDto p : posts) postMap.put(p.getPostId() , p);
     }
 
     private int getLikeCount(int postId) { // 이 게시물의 좋아요수 가져옴.
@@ -41,34 +46,41 @@ public class PostService {
         return init;
     }
 
-    // 좋아요.
-    public PostLikeResDto likePost(int postId) {
-        likeMap.put(postId , true);
-        int count = getLikeCount(postId) + 1;
-        likeCountMap.put(postId , count);
+    // 게시글 작성. - C
+    public PostDetailResDto createPost(PostCreateReqDto req) {
+        String title = (req == null) ? null : req.getTitle();
+        String content = (req == null) ? null : req.getContent();
+        int newId = postSeq.incrementAndGet(); // 9(postSeq)부터 자동증가.
 
-        return new PostLikeResDto(true , count);
+        if(title == null || title.trim().isEmpty()) throw new IllegalArgumentException("제목은 비어있을 수 없습니다.");
+        if(content == null || content.trim().isEmpty()) throw new IllegalArgumentException("내용은 비어있을 수 없습니다.");
+
+        PostResDto newPost = new PostResDto( newId , title.trim() , "유저" , LocalDate.now() ,
+                0 , 0 , 0 );
+
+        posts.add(newPost);
+        postMap.put(newId , newPost);
+        likeMap.put(newId , false);
+        likeCountMap.put(newId , 0);
+        contentMap.put(newId , content.trim());
+
+        return new PostDetailResDto( newId , title.trim() , "유저" ,
+                LocalDate.now() , null , 0 , 0 , 0 , false ,
+                content.trim() , List.of() , List.of() );
     }
 
-    // 안좋아요.
-    public PostLikeResDto unlikePost(int postId) {
-        likeMap.put(postId , false);
-        int count = Math.max(0 , getLikeCount(postId) - 1);
-        likeCountMap.put(postId , count);
-
-        return new PostLikeResDto(false , count);
-    }
-
-    // 목록 조회.
+    // 목록 조회. - R
     public PostListResDto getPosts(int page , int size , String field , String keyword){
-        List<PostResDto> result = new ArrayList<>(mockPosts);
+        List<PostResDto> result = new ArrayList<>(posts);
+        // 게시글 최신순 정렬.
+        result.sort( (a , b) -> Integer.compare(b.getPostId() , a.getPostId()));
 
         if(keyword != null && !keyword.trim().isEmpty()) {
             String k = keyword.trim();
             result.removeIf( p -> { // 조건에 맞다면(true) 제거. -> 만약 result에 복사 안했다면 원본을 손상시킴. -> 그러므로 복사해줌.
                 if ("author".equals(field)) return !p.getNickname().contains(k); // 검색창이 author일때 키워드를 포함하지 않다면 그 게시물은 삭제.
                 return !p.getTitle().contains(k); // 검색창이 author가 아니라 title일때 키워드를 포함하지 않다면 그 게시물 삭제.
-                    });
+            });
         } // --> 검색조회 후 남은 결과들이 result에 담김.
 
         // 페이지 계산.
@@ -83,11 +95,11 @@ public class PostService {
         return new PostListResDto(pageItems , safePage , size , totalPages , totalItems);
     }
 
-    // 상세조회. 일단 지금은 이해를 위해 하드코딩했음.(임시 구현코드) --> 나중에 바꿀것!!
+    // 상세조회. - R 일단 지금은 이해를 위해 하드코딩했음.(임시 구현코드) --> 나중에 바꿀것!!
     public PostDetailResDto getPostDetail(int postId) {
         PostDetailResDto dto;
         if(postId == 1) { // 1번게시글은 모든 데이터 적용.
-             dto = new PostDetailResDto(1, "럭키비키", "장원영", LocalDate.parse("2025-03-31"), LocalDate.parse("2025-04-01"),
+            dto = new PostDetailResDto(1, "럭키비키", "장원영", LocalDate.parse("2025-03-31"), LocalDate.parse("2025-04-01"),
                     165, 12, 3, false, "게시글 본문. 프로젝트 럭키비키",
                     List.of(new PostAttachmentResDto(1, "https://example.com/files/sample1.png", "sample1.png", 1)),
                     List.of(
@@ -98,20 +110,114 @@ public class PostService {
             );
         } else if(postMap.containsKey(postId)) { // 2 ~ n번글은 일단 제목,작성자,초기 좋아요수 적용.
             PostResDto p = postMap.get(postId);
+            int newView = p.getViewCount() + 1; // 조회수 증가.
+
+            for(PostResDto post : posts) { // posts리스트에서 조회수 업데이트.
+                if(post.getPostId() == postId) {
+                    post.setViewCount(newView);
+                    break;
+                }
+            }
+
+            // postMap에서도 조회수 업데이트.
+            PostResDto updated = new PostResDto(p.getPostId() , p.getTitle() , p.getNickname() ,
+                    p.getCreatedAt() , newView , getLikeCount(postId) , p.getCommentCount());
+            postMap.put(postId , updated);
+
             dto = new PostDetailResDto(
                     p.getPostId() , p.getTitle() , p.getNickname() , p.getCreatedAt() , null ,
-                    p.getViewCount() , p.getLikeCount() , p.getCommentCount() , false , "임시본문" , List.of() , List.of()
+                    p.getViewCount() , p.getLikeCount() , p.getCommentCount() , false ,
+                    contentMap.getOrDefault(postId , "") , List.of() , List.of()
             );
         } else {
             dto = new PostDetailResDto(postId , "없는글" , "알수없음" , null , null , 0 , 0 , 0 , false ,
                     "해당 게시글을 찾을 수 없습니다." , List.of() , List.of());
             return dto;
         }
-             boolean liked = likeMap.getOrDefault(postId , false);
-             int count = getLikeCount(postId);
-             dto.setLiked(liked);
-             dto.setLikeCount(count);
+        boolean liked = likeMap.getOrDefault(postId , false);
+        int count = getLikeCount(postId);
+        dto.setLiked(liked);
+        dto.setLikeCount(count);
 
-             return dto;
+        return dto;
+    }
+
+    // 게시글 수정. - U
+    public PostDetailResDto updatePost(int postId , PostUpdateReqDto req) {
+        PostResDto prevPost = postMap.get(postId);
+        String title = (req == null) ? null : req.getTitle();
+        String content = (req == null) ? null : req.getContent();
+
+        if(prevPost == null) throw new IllegalArgumentException("수정할 게시글이 없습니다. " + postId);
+        if(title == null || title.trim().isEmpty()) throw new IllegalArgumentException(("제목은 비어있을 수 없습니다."));
+        if(content == null || content.trim().isEmpty()) throw new IllegalArgumentException(("내용은 비어있을 수 없습니다."));
+
+        PostResDto updatedPost = new PostResDto(prevPost.getPostId() , title.trim() ,
+                prevPost.getNickname() , prevPost.getCreatedAt() , prevPost.getViewCount() ,
+                getLikeCount(postId) , prevPost.getCommentCount());
+
+        for( int i = 0; i < posts.size(); i++) { // 게시글 전체 순회하면서 수정하려는 게시글 찾은 후 posts리스트 수정.
+            if(posts.get(i).getPostId() == postId) {
+                posts.set(i , updatedPost);
+                break;
+            }
+        }
+
+        postMap.put(postId , updatedPost); // postMap도 수정.
+        contentMap.put(postId , content.trim());
+
+        return new PostDetailResDto(updatedPost.getPostId() , updatedPost.getTitle() ,
+                updatedPost.getNickname() , updatedPost.getCreatedAt() , LocalDate.now() ,
+                updatedPost.getViewCount() , getLikeCount(postId) , updatedPost.getCommentCount() ,
+                likeMap.getOrDefault(postId , false) , content.trim() , List.of() , List.of());
+    }
+
+    // 게시글 삭제 - D
+    public void deletePost(int postId) {
+        PostResDto post = postMap.get(postId);
+        if(post == null) throw new IllegalArgumentException("삭제할 게시글이 없습니다. " + postId);
+
+        // 게시글 제거.(list , Map에서)
+        posts.removeIf( p -> p.getPostId() == postId); // p.getPostId == postId 이면 제거.
+        // -> posts리스트에 있는 게시글과 delete요청받은 게시글 id가 같으면 제거.
+        postMap.remove(postId);
+
+        // 게시글 내용 제거.
+        contentMap.remove(postId);
+
+        // 게시글 좋아요 제거.
+        likeMap.remove(postId);
+        likeCountMap.remove(postId);
+    }
+
+    // 좋아요.
+    public PostLikeResDto likePost(int postId) {
+        likeMap.put(postId , true);
+        int count = getLikeCount(postId) + 1;
+        likeCountMap.put(postId , count);
+
+        // 게시글 목록에서도 좋아요 증가.
+        for(PostResDto p : posts) {
+            if(p.getPostId() == postId) {
+                p.setLikeCount(count);
+                break;
+            }
+        }
+        return new PostLikeResDto(true , count);
+    }
+
+    // 안좋아요.
+    public PostLikeResDto unlikePost(int postId) {
+        likeMap.put(postId , false);
+        int count = Math.max(0 , getLikeCount(postId) - 1);
+        likeCountMap.put(postId , count);
+
+        for(PostResDto p : posts) {
+            if(p.getPostId() == postId) {
+                p.setLikeCount(count);
+                break;
+            }
+        }
+        return new PostLikeResDto(false , count);
     }
 }

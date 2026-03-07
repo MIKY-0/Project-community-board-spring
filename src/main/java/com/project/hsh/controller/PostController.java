@@ -1,5 +1,7 @@
 package com.project.hsh.controller;
 
+import com.project.hsh.dto.req.PostCreateReqDto;
+import com.project.hsh.dto.req.PostUpdateReqDto;
 import com.project.hsh.dto.res.PostDetailResDto;
 import com.project.hsh.dto.res.PostLikeResDto;
 import com.project.hsh.dto.res.PostListResDto;
@@ -21,11 +23,24 @@ public class PostController {
             @RequestParam(required = false) String keyword
     ) {return postService.getPosts(page , size , field , keyword);}
 
-    // 게시글 상세.
+    // 게시글 작성. - C
+    @PostMapping
+    public PostDetailResDto createPost(@RequestBody PostCreateReqDto req) { return postService.createPost(req); }
+
+    // 게시글 상세. - R
     @GetMapping("/{postId}")
-    public PostDetailResDto getPostDetail(@PathVariable int postId) {
-        return postService.getPostDetail(postId);
+    public PostDetailResDto getPostDetail(@PathVariable int postId) { return postService.getPostDetail(postId); }
+
+    // 게시글 수정. - U
+    @PutMapping("/{postId}")
+    public PostDetailResDto updatePost(@PathVariable int postId , @RequestBody PostUpdateReqDto req) {
+        return postService.updatePost(postId , req);
     }
+
+    // 게시글 삭제. - D
+    @DeleteMapping("/{postId}")
+    public void deletePost(@PathVariable int postId) { postService.deletePost(postId); }
+
 
     // 좋아요.
     @PostMapping("/{postId}/like")
@@ -33,5 +48,8 @@ public class PostController {
 
     // 안좋아요.
     @DeleteMapping("/{postId}/like")
-    public PostLikeResDto unlike(@PathVariable int postId) {return postService.unlikePost(postId);}
+    public PostLikeResDto unlike(@PathVariable int postId) { return postService.unlikePost(postId); }
+
+
+
 }
