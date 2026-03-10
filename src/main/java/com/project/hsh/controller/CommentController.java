@@ -25,5 +25,4 @@ public class CommentController {
     // 댓글삭제.
     @DeleteMapping("/comments/{commentId}")
     public void deleteComment(@PathVariable int commentId) {commentService.deleteComment(commentId);}
-
 }

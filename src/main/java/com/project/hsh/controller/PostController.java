@@ -50,6 +50,4 @@ public class PostController {
     @DeleteMapping("/{postId}/like")
     public PostLikeResDto unlike(@PathVariable int postId) { return postService.unlikePost(postId); }
 
-
-
 }

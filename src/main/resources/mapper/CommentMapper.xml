@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.project.hsh.mapper.CommentMapper">
+<!--  게시글의 댓글 목록 조회.  -->
+    <select id="findCommentsByPostId" resultType="com.project.hsh.dto.res.PostCommentResDto">
+        SELECT c.id as comment_id , c.post_id as post_id , c.parent_id as parent_id , u.nickname as nickname ,
+               c.created_at as created_at , c.content as content , c.is_deleted as deleted
+        FROM COMMENTS c JOIN USERS u ON c.user_id = u.id
+        WHERE c.post_id = #{postId}
+        ORDER BY c.id DESC
+    </select>
+
+<!--  댓글 수 count.  -->
+    <select id="countCommentsByPostId" resultType="int">
+        SELECT count(*) FROM COMMENTS
+        WHERE post_id = #{postId} AND is_deleted = false
+    </select>
+
+<!--  댓글 존재 여부 확인.  -->
+    <select id="existsCommentById" resultType="int">
+        SELECT count(*) FROM COMMENTS
+        WHERE id = #{commentId}
+    </select>
+
+<!--  부모 댓글 존재 여부 확인.  -->
+    <select id="existsParentComment" resultType="int">
+        SELECT count(*) FROM COMMENTS
+        WHERE id = #{parentId} AND post_id = #{postId} AND is_deleted = false
+    </select>
+
+<!--  댓글 등록.  -->
+    <insert id="insertComment">
+        INSERT INTO COMMENTS(post_id , user_id , parent_id , content , is_deleted , created_at , updated_at)
+        VALUES(#{postId} , #{userId} , #{parentId} , #{content} , false , NOW() , NOW())
+    </insert>
+
+<!--  댓글 softDelete.  softdelete이기 때문에 updated_at도 설정.-->
+    <update id="softDeleteComment">
+        UPDATE COMMENTS SET content = '' , is_deleted = true , updated_at = NOW()
+        WHERE id = #{commentId} AND is_deleted = false
+    </update>
+
+<!--  게시글 댓글 수 증가.  -->
+    <update id="increaseCommentCount">
+        UPDATE POST_CALC SET comment_count = comment_count + 1
+        WHERE post_id = #{postId}
+    </update>
+
+<!--  게시글 댓글 수 감소. -->
+    <update id="decreaseCommentCount">
+        UPDATE POST_CALC SET comment_count = CASE WHEN comment_count > 0 THEN comment_count - 1 ELSE 0 END
+        WHERE post_id = #{postId}
+    </update>
+
+<!--  댓글 단건 조회.  -->
+    <select id="findCommentById" resultType="com.project.hsh.dto.res.PostCommentResDto">
+        SELECT c.id as comment_id , c.post_id as post_id , c.parent_id as parent_id , u.nickname as nickname , c.created_at as created_at ,
+               c.content as content , c.is_deleted as deleted
+        FROM COMMENTS c JOIN USERS u ON c.user_id = u.id
+        WHERE c.id = #{commentId}
+    </select>
+</mapper>
