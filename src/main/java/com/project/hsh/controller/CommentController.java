@@ -1,8 +1,10 @@
 package com.project.hsh.controller;
 
 import com.project.hsh.dto.req.CommentReqDto;
+import com.project.hsh.dto.req.CommentUpdateReqDto;
 import com.project.hsh.dto.res.PostCommentResDto;
 import com.project.hsh.service.CommentService;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,11 +20,24 @@ public class CommentController {
 
     // 댓글추가.
     @PostMapping("/posts/{postId}/comments")
-    public PostCommentResDto addComment(@PathVariable int postId , @RequestBody CommentReqDto req) {
-        return commentService.addComment(postId , req);
+    public PostCommentResDto addComment(@PathVariable int postId , @RequestBody CommentReqDto req ,
+                                        Authentication authentication) {
+        int loginUserId = Integer.parseInt(authentication.getName());
+        return commentService.addComment(postId , req , loginUserId);
+    }
+
+    // 댓글 수정.
+    @PutMapping("/comments/{commentId}")
+    public PostCommentResDto updateComment(@PathVariable int commentId , @RequestBody CommentUpdateReqDto req ,
+                                           Authentication authentication) {
+        int longId = Integer.parseInt(authentication.getName());
+        return commentService.updateComment(commentId , req , longId);
     }
 
     // 댓글삭제.
     @DeleteMapping("/comments/{commentId}")
-    public void deleteComment(@PathVariable int commentId) {commentService.deleteComment(commentId);}
+    public void deleteComment(@PathVariable int commentId , Authentication authentication) {
+        int loginUserId = Integer.parseInt(authentication.getName());
+        commentService.deleteComment(commentId , loginUserId);
+    }
 }

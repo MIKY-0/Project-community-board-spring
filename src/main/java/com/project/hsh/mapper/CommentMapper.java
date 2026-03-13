@@ -28,6 +28,9 @@ public interface CommentMapper {
     int insertComment(@Param("postId") int postId , @Param("userId") int userId , @Param("parentId") Integer parentId ,
                       @Param("content") String content);
 
+    // 댓글 수정. (넣을 계획 없었다가 게시판 완성도를 위해 추가.)
+    int updateComment(@Param("commentId") int commentId , @Param("content" )String content);
+
     // 댓글 softDelete. -> 실수 삭제해도 복구가능 , DELETE 하게되면 댓글 , 첨부파일 , 좋아요 등 많은 데이터 처리를 해야하는데
     // softDelete는 안보이게만 하면됨.
     int softDeleteComment(@Param("commentId") int commentId);
@@ -40,4 +43,7 @@ public interface CommentMapper {
 
     // 댓글 단건 조회.
     PostCommentResDto findCommentById(@Param("commentId") int commentId);
+
+    // 해당 user가 해당 댓글 작성자 맞는지 비교.
+    Integer findCommentWriterUserId(@Param("commentId") int commentId);
 }

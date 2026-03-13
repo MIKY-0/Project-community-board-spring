@@ -11,4 +11,8 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
 
+jwt:
+  secret: "dGhpc0lzTXlKV1RTZWNyZXRLZXlGb3JCb2FyZFByb2plY3QxMjM0NTY3ODkw"
+  access-expire-millis: 3600000
+
 

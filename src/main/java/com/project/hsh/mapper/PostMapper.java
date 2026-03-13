@@ -60,4 +60,7 @@ public interface PostMapper {
 
     // 현재 게시글의 좋아요 수 조회. Integer -> 해당 게시글이 없을시 null이니까 그것까지 허용하려고.
     Integer findLikeCountByPostId(@Param("postId") int postId);
+
+    // 해당 user가 해당 게시글 작성자가 맞는지 비교.
+    Integer findPostWriterUserId(@Param("postId") int postId);
 }

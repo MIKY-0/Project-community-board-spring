@@ -46,7 +46,7 @@
 
 <!--  게시글 상세 조회.  -->
     <select id="findPostDetailById" resultType="com.project.hsh.dto.res.PostDetailResDto">
-        SELECT p.id as post_id , p.title as title , u.nickname as nickname , p.created_at as created_at ,
+        SELECT p.id as post_id , p.user_id as user_id , p.title as title , u.nickname as nickname , p.created_at as created_at ,
                p.updated_at as updated_at , pc.view_count as view_count , pc.like_count as like_count ,
                pc.comment_count as comment_count , p.content as content
         FROM POSTS p JOIN USERS u ON p.user_id = u.id
@@ -124,5 +124,11 @@
     <select id="findLikeCountByPostId" resultType="int">
         SELECT like_count FROM POST_CALC
         WHERE post_id = #{postId}
+    </select>
+
+<!--  해당 user가 해당 게시글 작성자가 맞는지 비교.  -->
+    <select id="findPostWriterUserId" resultType="int">
+        SELECT user_id FROM POSTS
+        WHERE id = #{postId} AND is_deleted = false
     </select>
 </mapper>

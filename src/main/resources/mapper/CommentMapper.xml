@@ -5,7 +5,7 @@
 <mapper namespace="com.project.hsh.mapper.CommentMapper">
 <!--  게시글의 댓글 목록 조회.  -->
     <select id="findCommentsByPostId" resultType="com.project.hsh.dto.res.PostCommentResDto">
-        SELECT c.id as comment_id , c.post_id as post_id , c.parent_id as parent_id , u.nickname as nickname ,
+        SELECT c.id as comment_id , c.post_id as post_id , c.user_id as user_id , c.parent_id as parent_id , u.nickname as nickname ,
                c.created_at as created_at , c.content as content , c.is_deleted as deleted
         FROM COMMENTS c JOIN USERS u ON c.user_id = u.id
         WHERE c.post_id = #{postId}
@@ -36,6 +36,12 @@
         VALUES(#{postId} , #{userId} , #{parentId} , #{content} , false , NOW() , NOW())
     </insert>
 
+<!--  댓글 수정.  -->
+    <update id="updateComment">
+        UPDATE COMMENTS SET content = #{content} , updated_at = NOW()
+        WHERE id = #{commentId} AND is_deleted = false
+    </update>
+
 <!--  댓글 softDelete.  softdelete이기 때문에 updated_at도 설정.-->
     <update id="softDeleteComment">
         UPDATE COMMENTS SET content = '' , is_deleted = true , updated_at = NOW()
@@ -56,9 +62,15 @@
 
 <!--  댓글 단건 조회.  -->
     <select id="findCommentById" resultType="com.project.hsh.dto.res.PostCommentResDto">
-        SELECT c.id as comment_id , c.post_id as post_id , c.parent_id as parent_id , u.nickname as nickname , c.created_at as created_at ,
+        SELECT c.id as comment_id , c.post_id as post_id , c.user_id as user_id , c.parent_id as parent_id , u.nickname as nickname , c.created_at as created_at ,
                c.content as content , c.is_deleted as deleted
         FROM COMMENTS c JOIN USERS u ON c.user_id = u.id
         WHERE c.id = #{commentId}
+    </select>
+
+<!--  해당 user가 해당 댓글 작성자 맞는지 비교.  -->
+    <select id="findCommentWriterUserId" resultType="int">
+        SELECT user_id FROM COMMENTS
+        WHERE id = #{commentId}
     </select>
 </mapper>
